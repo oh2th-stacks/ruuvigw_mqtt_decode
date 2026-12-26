@@ -7,11 +7,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install CPAN modules
+# Async::Event::Interval and IPC::Shareable are pinned: with 1.14 and 1.19 the
+# shared configuration reads back empty and the MQTT connection fails.
 RUN cpanm --notest \
         Net::MQTT::Simple \
         JSON::PP \
-        Async::Event::Interval \
-        IPC::Shareable
+        IPC::Shareable@1.13 \
+        Async::Event::Interval@1.13
 
 WORKDIR /app
 
