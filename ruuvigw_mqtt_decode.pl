@@ -59,11 +59,13 @@ while (<INFILE>) {
 
 # Initialize MQTT publish handler
 my $event = Async::Event::Interval->new($config{"pub_inter"}, \&publish_mqtt_buffer);
-$event->start;
 
 # Initialize MQTT subscriptions.
 $ENV{MQTT_SIMPLE_ALLOW_INSECURE_LOGIN} = 1;
 my $mqtt = Net::MQTT::Simple->new($config{"mqtthost"});
+# Start publishing only now: a process started before new() gets the same random
+# client ID, and the broker then drops this connection.
+$event->start;
 $mqtt->last_will($config{"pub_topic"} . "/" ."lwt_main", "Subscribe is Online");
 $mqtt->login($config{"username"}, $config{"password"});
 $mqtt->subscribe($config{"sub_topic"}, \&handle_mqtt_message);
@@ -147,7 +149,7 @@ sub publish_mqtt_buffer {
 	tied(%config)->lock(LOCK_SH);
 	$ENV{MQTT_SIMPLE_ALLOW_INSECURE_LOGIN} = 1;
 	my $mqtt_pub = Net::MQTT::Simple->new($config{"mqtthost"});
-	$mqtt->last_will($config{"pub_topic"} . "/" ."lwt_sub", "Publish is online.");
+	$mqtt_pub->last_will($config{"pub_topic"} . "/" ."lwt_sub", "Publish is online.");
 	$mqtt_pub->login($config{"username"}, $config{"password"});
 
 	tied(%tags_data)->lock(LOCK_EX);
